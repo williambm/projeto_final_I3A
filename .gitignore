@@ -1,0 +1,16 @@
+# chaves e configuração local
+.env
+.env.*
+.streamlit/secrets.toml
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# relatórios gerados, que podem ter dados reais
+*.docx
+*.xlsx
+*.csv

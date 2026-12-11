@@ -1,0 +1,7 @@
+[server]
+# só este computador acessa o painel
+address = "localhost"
+
+[browser]
+# sem envio de estatísticas de uso
+gatherUsageStats = false
