@@ -12,19 +12,22 @@ A especificação em `docs/specs/project_spec.md` é a fonte da verdade. Leia an
 
 Dentro do escopo:
 - Ler timelogs e atividades do próprio usuário.
+- Ler o gasto e o orçamento do próprio usuário no LiteLLM da instituição (seção 11 da spec).
+- Ler, nos registros locais do Codex do próprio usuário, somente data, modelo, pasta do projeto, sessão e contagem de tokens. As conversas não são exibidas, enviadas nem copiadas.
 - Calcular totais e mostrar gráficos.
 - Modo demonstração com dados fictícios.
 
 Fora do escopo (não implemente sem pedido explícito e atualização da spec):
 - Criar, alterar ou apagar qualquer coisa no GitLab, inclusive lançar horas.
 - Consultar horas ou atividades de outras pessoas.
-- Chamar modelo de linguagem ou outro serviço externo a partir da aplicação.
+- Chamar modelo de linguagem, ou qualquer serviço externo além do GitLab e das consultas de consumo do LiteLLM.
+- Criar, alterar ou zerar chaves e orçamentos no LiteLLM.
 - Banco de dados, login, hospedagem em servidor.
 
 ## Chaves de acesso
 
 - O agente não manipula chaves de acesso: não pede, não lê o valor, não imprime, não copia e não grava.
-- A aplicação lê o token somente da variável de ambiente `GITLAB_TOKEN`, em tempo de execução.
+- A aplicação lê o token somente da variável de ambiente `GITLAB_TOKEN`, e a chave do LiteLLM somente de `UNESP_API_KEY`, em tempo de execução.
 - Para diagnóstico, é permitido verificar apenas se a variável está definida, sem exibir o valor.
 - Nenhuma chave entra em código, teste, documentação, log, mensagem de erro ou controle de versão.
 - Não crie arquivo `.env` com token. Mantenha `.env` no `.gitignore`.

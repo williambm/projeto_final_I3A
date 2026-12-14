@@ -74,6 +74,9 @@ O painel não grava arquivos.
 ```
 src/app.py              interface (Streamlit)
 src/gitlab_client.py    consultas ao GitLab, somente leitura
+src/litellm_client.py   orçamento e preços no LiteLLM, somente leitura
+src/codex_logs.py       tokens nos registros locais do Codex
+src/tela_uso.py         gráficos de consumo de IA
 src/calculos.py         somas, meta, pendências
 src/modelos.py          estruturas de dados
 src/dados_demo.py       dados fictícios
@@ -91,3 +94,80 @@ README.md
 ## 10. A validar antes da implementação
 
 - Se o `git.unesp.br` responde à consulta GraphQL `timelogs` filtrada por usuário, e com quais campos. O teste é feito pelo usuário, com o token dele.
+
+## 11. Consumo de IA (LiteLLM)
+
+Área separada no painel para acompanhar o gasto do próprio usuário no LiteLLM da instituição e evitar o bloqueio por orçamento excedido (`Budget has been exceeded`, HTTP 422).
+
+### Entradas
+
+| Entrada | Origem | Padrão |
+|---|---|---|
+| Chave do LiteLLM | variável de ambiente `UNESP_API_KEY` | obrigatória fora do modo demonstração |
+| Endereço do LiteLLM | variável de ambiente `LITELLM_URL` | `https://llm.tools.unesp.br` |
+
+### Saídas
+
+Aba "Consumo de IA", ao lado da aba "Horas".
+
+1. Gasto do ciclo, orçamento, saldo, percentual usado e data de renovação (`/key/info`).
+2. Aviso a partir de 80% do orçamento e alerta quando esgotado.
+3. Média diária, quanto ainda pode gastar por dia até a renovação, gasto previsto no fim do ciclo e, se for antes da renovação, a data em que o orçamento acaba.
+4. Quadro recolhível "Como esses valores são calculados", com a origem dos dados, as contas feitas com os números atuais e o que é estimativa.
+
+### Regras
+
+- Somente requisições GET de consulta. Nenhuma chamada a modelo, que geraria custo.
+- Valores em dólar, como o LiteLLM registra.
+- A chave não aparece em tela, log nem mensagem de erro. O corpo das respostas de erro não é exibido.
+- O início do ciclo é estimado pela data de renovação e pela duração. Ciclo de `30d` que renova no dia 1 começa no dia 1 do mês anterior.
+- Média e previsão são estimativas: o gasto é considerado espalhado igualmente pelos dias corridos.
+- Modo demonstração com dados fictícios, sem chave e sem rede.
+- Falha no LiteLLM não impede o uso da área do GitLab, e vice-versa.
+
+### Limite do servidor
+
+Com a chave do usuário, `/key/info` responde, inclusive com o orçamento esgotado. `/user/info` (404), `/user/daily/activity` (403) e `/spend/logs` (401) não estão disponíveis, então não há gasto por dia nem por modelo. O painel não grava histórico próprio.
+
+### Critérios de aceite
+
+- [ ] CA10: os valores da aba são iguais aos de `/key/info`.
+- [ ] CA11: com o gasto igual ou acima do orçamento, a aba mostra o alerta e a data de renovação.
+- [ ] CA12: sem `UNESP_API_KEY`, a aba explica como definir e a aba "Horas" continua funcionando.
+
+## 12. Uso por dia e por modelo
+
+Na aba "Consumo de IA", a partir dos registros locais do Codex.
+
+### Entradas
+
+| Entrada | Origem | Padrão |
+|---|---|---|
+| Registros do Codex | pasta da variável `CODEX_HOME` | `~/.codex` |
+| Provedor contado | variável `CODEX_PROVEDOR` | `UNESP` |
+| Preço por modelo | `GET /model/info` do LiteLLM | sem preço, mostra só tokens |
+| Período | seletor na aba: ciclo atual, 7 dias, 30 dias | ciclo atual |
+
+### Saídas
+
+1. Custo estimado, tokens, respostas e parcela da entrada vinda do cache.
+2. Barras por dia empilhadas por modelo, com a linha do gasto diário que cabe no orçamento.
+3. Barras por modelo e por pasta de projeto.
+4. Tipo de token por dia: entrada nova, em cache e saída.
+5. Sessões que mais consumiram.
+6. Ideias sobre o uso, calculadas por regras, sem chamar modelo.
+7. Quadro "Como o uso é calculado".
+
+### Regras
+
+- Somente leitura. Só saem dos registros: data no fuso de Brasília, modelo, pasta do projeto, sessão e tokens. Nada de conversa, e nada é gravado.
+- Evento de tokens repetido, inclusive em sessão derivada, é contado uma vez.
+- Cache faz parte da entrada; raciocínio faz parte da saída.
+- O custo é estimativa e não substitui o gasto da chave. Preços diferenciados para contexto longo não são considerados.
+- Cobre apenas o Codex deste computador.
+
+### Critérios de aceite
+
+- [ ] CA13: os gráficos separam o consumo por dia e por modelo.
+- [ ] CA14: sem preços, a aba mostra tokens, sem erro.
+- [ ] CA15: nenhum trecho de conversa aparece na tela.

@@ -23,8 +23,12 @@ def test_demonstracao_funciona_sem_token_e_sem_rede(monkeypatch, periodo):
     app = AppTest.from_file(APP, default_timeout=60).run()
     app.sidebar.radio[0].set_value(periodo).run()
     assert not app.exception
-    assert not app.error
-    assert len(app.metric) == 4
+    horas, consumo = app.tabs
+    assert not horas.error
+    assert len(horas.metric) == 4
+    assert len(consumo.metric) == 10
+    assert consumo.expander[0].label == "Como esses valores são calculados"
+    assert "fictícios" in consumo.expander[0].markdown[0].value
 
 
 def test_sem_token_explica_como_definir(monkeypatch):
@@ -33,3 +37,13 @@ def test_sem_token_explica_como_definir(monkeypatch):
     assert not app.exception
     assert "GITLAB_TOKEN" in app.error[0].value
     assert not app.text_input
+
+
+def test_sem_chave_do_litellm_nao_afeta_as_horas(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["app.py"])
+    app = AppTest.from_file(APP, default_timeout=60).run()
+    consumo = app.tabs[1]
+    assert not app.exception
+    assert "UNESP_API_KEY" in consumo.error[0].value
+    assert not consumo.metric
+    assert "Nenhum uso do Codex" in consumo.warning[0].value
